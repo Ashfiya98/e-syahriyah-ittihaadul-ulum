@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>e-Syahriyah — Pondok Pesantren Ittihaadul Ulum</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <!-- Header Islami Modern Biru-Putih -->
+  <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-sky-700 text-white shadow-lg no-print">
+    <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-start gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+          <i data-lucide="mosque" class="w-6 h-6 text-sky-100"></i>
+        </div>
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full text-sky-100 font-semibold mb-1">
+            <span>e-Syahriyah Terintegrasi Sheet</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Pondok Pesantren Ittihaadul Ulum</h1>
+          <p class="text-xs sm:text-sm text-sky-100/95 mt-0.5">
+            Jl. Malabar No.10 Kel. Jawa Kiri, Kec. Lubuklinggau Timur II, Kota Lubuklinggau, Sumatera Selatan, 31623
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="muatData(true)" class="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Sync Sheet</span>
+        </button>
+        <button onclick="bukaModalPengaturan()" class="inline-flex items-center gap-1.5 bg-white text-blue-900 hover:bg-sky-50 text-xs font-bold px-3.5 py-2 rounded-xl shadow transition">
+          <i data-lucide="link-2" class="w-4 h-4"></i>
+          <span>Atur CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner Status Sinkronisasi -->
+  <div class="bg-blue-50 border-b border-blue-100 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-blue-900">
+        <span id="dotStatus" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+        <span id="statusSync" class="font-medium">Menyiapkan koneksi database spreadsheet...</span>
+      </div>
+      <div class="text-slate-600">
+        Tarif Bulanan: <strong class="text-blue-900">Rp 575.000</strong> (Diniyah 125rb • Makan 425rb • TPQ 25rb)
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+    <!-- Kotak Pencarian Privasi Wali Santri -->
+    <section class="bg-white rounded-2xl border border-blue-100 shadow-sm p-5 sm:p-6 no-print">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="flex-1">
+          <label for="inputNama" class="block text-sm font-bold text-blue-950 mb-1.5">
+            Cek Tunggakan &amp; Progres Santri (Privasi Terjaga)
+          </label>
+          <p class="text-xs text-slate-500 mb-3">
+            Masukkan <strong>Nama Lengkap Santri</strong> sesuai database pondok untuk melihat rincian per item (Diniyah, Makan, TPQ), kelas &amp; ranking, serta total tunggakan.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="inputNama" type="text" onkeydown="if(event.key==='Enter') cariSantri()"
+                placeholder="Ketik nama lengkap santri, misal: Sa'adatul Ashfiya"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+            </div>
+            <button onclick="cariSantri()" class="inline-flex items-center justify-center gap-2 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>Tampilkan Data</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pesan Error / Kosong -->
+    <section id="alertBox" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-sm flex items-center gap-3"></section>
+
+    <!-- Hasil Profil & Tagihan Santri -->
+    <section id="hasilSection" class="hidden space-y-6">
+      <!-- Kartu Profil & Ringkasan -->
+      <div class="bg-white rounded-2xl border border-blue-100 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5 pb-5 border-b border-slate-100">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="badgeGender" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-900"></span>
+              <span id="badgeDaftar" class="text-xs font-bold px-2.5 py-1 rounded-full"></span>
+            </div>
+            <h2 id="namaSantri" class="text-2xl font-extrabold text-blue-950"></h2>
+            <p class="text-sm text-slate-600">Wali Santri: <strong id="namaWali" class="text-slate-900"></strong></p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <div class="text-[11px] text-slate-500">Kelas Diniyah</div>
+                <div id="kelasDiniyah" class="text-sm font-bold text-blue-950"></div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <div class="text-[11px] text-slate-500">Ranking Diniyah</div>
+                <div id="rankDiniyah" class="text-sm font-bold text-blue-950"></div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <div class="text-[11px] text-slate-500">Kelas Umum</div>
+                <div id="kelasUmum" class="text-sm font-bold text-blue-950"></div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <div class="text-[11px] text-slate-500">Ranking Umum</div>
+                <div id="rankUmum" class="text-sm font-bold text-blue-950"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-br from-blue-900 to-blue-700 text-white rounded-2xl p-5 lg:w-80 shrink-0 shadow-md">
+            <div class="text-xs uppercase tracking-wider text-sky-200 font-semibold">Total Keseluruhan Tunggakan</div>
+            <div id="totalTunggakan" class="text-3xl font-extrabold mt-1">Rp 0</div>
+            <div class="text-xs text-sky-100 mt-2 space-y-0.5">
+              <div>Biaya Pendaftaran: <strong id="biayaDaftar"></strong></div>
+              <div id="infoPaketDaftar" class="text-[11px] text-sky-200"></div>
+            </div>
+            <div class="mt-4 flex gap-2 no-print">
+              <button onclick="window.print()" class="flex-1 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold py-2 rounded-xl transition">
+                Cetak Ringkasan
+              </button>
+              <a id="btnWA" target="_blank" rel="noopener" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold py-2 rounded-xl text-center transition">
+                Konfirmasi WA
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rekap Tunggakan Per Item -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
+          <div class="rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+            <div class="text-xs font-semibold text-blue-800">Tunggakan Pendidikan Diniyah</div>
+            <div id="tunggakanDiniyah" class="text-xl font-extrabold text-blue-950 mt-1">Rp 0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Tarif Rp 125.000 / bulan</div>
+          </div>
+          <div class="rounded-xl border border-sky-100 bg-sky-50/60 p-4">
+            <div class="text-xs font-semibold text-sky-800">Tunggakan Dana Makan</div>
+            <div id="tunggakanMakan" class="text-xl font-extrabold text-blue-950 mt-1">Rp 0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Tarif Rp 425.000 / bulan</div>
+          </div>
+          <div class="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
+            <div class="text-xs font-semibold text-indigo-800">Tunggakan TPQ / Al-Qur'an</div>
+            <div id="tunggakanTPQ" class="text-xl font-extrabold text-blue-950 mt-1">Rp 0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Tarif Rp 25.000 / bulan</div>
+          </div>
+        </div>
+
+        <!-- Catatan Pembina -->
+        <div class="mt-5 rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-900 mb-1">Catatan Progres &amp; Pembinaan</div>
+          <p id="catatanPembina" class="text-sm text-slate-700">-</p>
+        </div>
+      </div>
+
+      <!-- Rincian Bulanan Per Item (Januari - Desember) -->
+      <div class="bg-white rounded-2xl border border-blue-100 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-blue-950">Rincian Syahriyah Bulanan (Januari – Desember)</h3>
+            <p class="text-xs text-slate-500">Setiap bulan dipisah per item agar pembayaran parsial/setengah terlihat jelas.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-[11px] font-semibold">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Lunas</span>
+            <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">Belum Lunas</span>
+            <span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">Tercakup Pendaftaran</span>
+          </div>
+        </div>
+
+        <div id="gridBulan" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+      </div>
+
+      <!-- Grafik Ringkasan Tunggakan Per Item -->
+      <div class="bg-white rounded-2xl border border-blue-100 shadow-sm p-5 sm:p-6 no-print">
+        <h3 class="text-base font-bold text-blue-950 mb-3">Visualisasi Tunggakan Per Item</h3>
+        <div class="h-64">
+          <canvas id="chartTunggakan"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kontak Resmi Pondok -->
+    <section class="bg-white rounded-2xl border border-blue-100 shadow-sm p-5 sm:p-6 no-print">
+      <h2 class="text-base font-bold text-blue-950 mb-3">Informasi &amp; Kontak Resmi Pondok Pesantren Ittihaadul Ulum</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-sm">
+        <a href="https://wa.me/6285111021617" target="_blank" rel="noopener" class="flex items-center justify-between p-4 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition">
+          <div>
+            <div class="font-bold text-blue-950">Umi Hj. Tri Yamti, MP.d</div>
+            <div class="text-xs text-slate-500">0851-1102-1617</div>
+          </div>
+          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">WhatsApp</span>
+        </a>
+        <a href="https://wa.me/6282185796630" target="_blank" rel="noopener" class="flex items-center justify-between p-4 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition">
+          <div>
+            <div class="font-bold text-blue-950">Hilda (Pembina Putri)</div>
+            <div class="text-xs text-slate-500">0821-8579-6630</div>
+          </div>
+          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">WhatsApp</span>
+        </a>
+        <a href="https://wa.me/6283167270339" target="_blank" rel="noopener" class="flex items-center justify-between p-4 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition">
+          <div>
+            <div class="font-bold text-blue-950">Pebriansyah (Pembina Putra)</div>
+            <div class="text-xs text-slate-500">0831-6727-0339</div>
+          </div>
+          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">WhatsApp</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Pengaturan URL CSV Google Sheets -->
+  <div id="modalPengaturan" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-blue-950">Pengaturan Sumber Data CSV</h3>
+        <button onclick="tutupModalPengaturan()" class="text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        URL CSV sudah tertanam di kode. Anda hanya perlu mengubahnya jika suatu saat membuat file Google Sheets baru.
+      </p>
+      <input id="inputCsvUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv"
+        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="resetCsvUrl()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          Kembalikan Default
+        </button>
+        <button onclick="simpanCsvUrl()" class="px-4 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 text-xs font-bold text-white">
+          Simpan &amp; Sinkronkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Link CSV Google Sheets PP Ittihaadul Ulum (sudah tertanam)
+    const DEFAULT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRc5vK3nwTiCiiKaa4GHpMMJqBb6VICUnSKAe6uiEPrD7yxD_9FF9Bbu-3Pj5zg9ihRqEI1cRz9HZFn/pub?gid=0&single=true&output=csv";
+    const STORAGE_KEY = "ittihaadul_ulum_csv_url";
+    const BULAN = [
+      "Januari","Februari","Maret","April","Mei","Juni",
+      "Juli","Agustus","September","Oktober","November","Desember"
+    ];
+
+    const TARIF = {
+      diniyah: 125000,
+      makan: 425000,
+      tpq: 25000,
+      daftarPutra: 2685000,
+      daftarPutri: 2825000
+    };
+
+    let dataSantri = [];
+    let chartInstance = null;
+
+    function formatRupiah(angka) {
+      return "Rp " + Number(angka || 0).toLocaleString("id-ID");
+    }
+
+    function getCsvUrl() {
+      return localStorage.getItem(STORAGE_KEY) || DEFAULT_CSV_URL;
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cur = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cur += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { row.push(cur.trim()); cur = ""; }
+        else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          if (row.length || cur.trim()) { row.push(cur.trim()); rows.push(row); }
+          row = []; cur = "";
+        } else { cur += ch; }
+      }
+      if (row.length || cur.trim()) { row.push(cur.trim()); rows.push(row); }
+      const headers = rows[0] || [];
+      return rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => obj[h] = r[idx] ?? "");
+        return obj;
+      });
+    }
+
+    function setStatus(text, colorClass) {
+      document.getElementById("statusSync").textContent = text;
+      const dot = document.getElementById("dotStatus");
+      dot.className = `w-2.5 h-2.5 rounded-full ${colorClass}`;
+    }
+
+    async function muatData(showToast = false) {
+      const url = getCsvUrl();
+      setStatus("Menyinkronkan data dari Google Sheets...", "bg-blue-500 animate-pulse");
+      try {
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}t=${Date.now()}`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const csvText = await res.text();
+        const parsed = parseCSV(csvText).filter(d => (d["Nama Santri"] || "").trim() !== "");
+        if (!parsed.length) throw new Error("Data kosong");
+        dataSantri = parsed;
+        setStatus(`Terhubung ke Google Sheets • ${dataSantri.length} data santri siap dicari.`, "bg-emerald-500");
+        const currentInput = document.getElementById("inputNama").value.trim();
+        if (currentInput) cariSantri();
+        if (showToast) alert("Sinkronisasi data spreadsheet berhasil!");
+      } catch (err) {
+        setStatus("Gagal memuat CSV. Pastikan koneksi internet aktif dan tab Data_Santri sudah dipublikasikan sebagai CSV.", "bg-rose-500");
+        if (showToast) alert("Gagal sinkronisasi CSV. Periksa koneksi internet atau URL publikasi Google Sheets.");
+      }
+    }
+
+    function hitungTunggakan(s) {
+      const isPutra = (s["Jenis Kelamin"] || "").toLowerCase().includes("putra");
+      const biayaDaftar = isPutra ? TARIF.daftarPutra : TARIF.daftarPutri;
+      const statusDaftar = (s["Status Pendaftaran"] || "").toLowerCase();
+      const sisaDaftar = statusDaftar === "lunas" ? 0 : biayaDaftar;
+
+      let countDiniyah = 0, countMakan = 0, countTPQ = 0;
+      BULAN.forEach(b => {
+        if ((s[`${b} Diniyah`] || "").toLowerCase() === "belum lunas") countDiniyah++;
+        if ((s[`${b} Makan`] || "").toLowerCase() === "belum lunas") countMakan++;
+        if ((s[`${b} TPQ`] || "").toLowerCase() === "belum lunas") countTPQ++;
+      });
+
+      const tunggakanDiniyah = countDiniyah * TARIF.diniyah;
+      const tunggakanMakan = countMakan * TARIF.makan;
+      const tunggakanTPQ = countTPQ * TARIF.tpq;
+      const total = sisaDaftar + tunggakanDiniyah + tunggakanMakan + tunggakanTPQ;
+
+      return { biayaDaftar, sisaDaftar, tunggakanDiniyah, tunggakanMakan, tunggakanTPQ, total, isPutra };
+    }
+
+    function badgeStatus(val) {
+      const v = (val || "").toLowerCase();
+      if (v === "lunas") return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      if (v === "belum lunas") return "bg-rose-100 text-rose-800 border-rose-200";
+      if (v.includes("tercakup") || v.includes("termasuk")) return "bg-blue-100 text-blue-800 border-blue-200";
+      return "bg-slate-100 text-slate-600 border-slate-200";
+    }
+
+    function cariSantri() {
+      const q = document.getElementById("inputNama").value.trim().toLowerCase();
+      const alertBox = document.getElementById("alertBox");
+      const hasilSection = document.getElementById("hasilSection");
+
+      if (!q) {
+        hasilSection.classList.add("hidden");
+        alertBox.classList.remove("hidden");
+        alertBox.innerHTML = `<i data-lucide="info" class="w-5 h-5 shrink-0"></i><span>Silakan masukkan nama lengkap santri terlebih dahulu.</span>`;
+        lucide.createIcons();
+        return;
+      }
+
+      const s = dataSantri.find(x => (x["Nama Santri"] || "").trim().toLowerCase() === q)
+        || dataSantri.find(x => (x["Nama Santri"] || "").trim().toLowerCase().includes(q));
+
+      if (!s) {
+        hasilSection.classList.add("hidden");
+        alertBox.classList.remove("hidden");
+        alertBox.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5 shrink-0"></i><span>Nama santri <strong>"${document.getElementById("inputNama").value}"</strong> tidak ditemukan. Periksa ejaan nama sesuai database pondok.</span>`;
+        lucide.createIcons();
+        return;
+      }
+
+      alertBox.classList.add("hidden");
+      hasilSection.classList.remove("hidden");
+
+      const calc = hitungTunggakan(s);
+
+      document.getElementById("badgeGender").textContent = `Santri ${s["Jenis Kelamin"] || "-"}`;
+      const daftarLunas = (s["Status Pendaftaran"] || "").toLowerCase() === "lunas";
+      const badgeDaftar = document.getElementById("badgeDaftar");
+      badgeDaftar.textContent = `Pendaftaran: ${s["Status Pendaftaran"] || "Belum Lunas"}`;
+      badgeDaftar.className = `text-xs font-bold px-2.5 py-1 rounded-full ${daftarLunas ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`;
+
+      document.getElementById("namaSantri").textContent = s["Nama Santri"];
+      document.getElementById("namaWali").textContent = s["Nama Wali Santri"] || "-";
+      document.getElementById("kelasDiniyah").textContent = s["Kelas Diniyah"] || "-";
+      document.getElementById("rankDiniyah").textContent = s["Ranking Diniyah"] ? `Ranking ${s["Ranking Diniyah"]}` : "-";
+      document.getElementById("kelasUmum").textContent = s["Kelas Umum"] || "-";
+      document.getElementById("rankUmum").textContent = s["Ranking Umum"] ? `Ranking ${s["Ranking Umum"]}` : "-";
+
+      document.getElementById("totalTunggakan").textContent = formatRupiah(calc.total);
+      document.getElementById("biayaDaftar").textContent = formatRupiah(calc.biayaDaftar);
+      document.getElementById("infoPaketDaftar").textContent = "Sudah termasuk admin, jariyah, seragam, peci & dana Juli";
+
+      document.getElementById("tunggakanDiniyah").textContent = formatRupiah(calc.tunggakanDiniyah);
+      document.getElementById("tunggakanMakan").textContent = formatRupiah(calc.tunggakanMakan);
+      document.getElementById("tunggakanTPQ").textContent = formatRupiah(calc.tunggakanTPQ);
+      document.getElementById("catatanPembina").textContent = s["Catatan Progres Pembina"] || "Belum ada catatan pembina.";
+
+      const nomorWA = calc.isPutra ? "6283167270339" : "6282185796630";
+      const pesanWA = encodeURIComponent(
+        `Assalamu'alaikum, saya wali santri dari *${s["Nama Santri"]}* (${s["Jenis Kelamin"]}). Mohon informasi/konfirmasi pembayaran syahriyah. Total tunggakan tercatat: ${formatRupiah(calc.total)}.`
+      );
+      document.getElementById("btnWA").href = `https://wa.me/${nomorWA}?text=${pesanWA}`;
+
+      const gridBulan = document.getElementById("gridBulan");
+      gridBulan.innerHTML = BULAN.map(b => {
+        const stD = s[`${b} Diniyah`] || "-";
+        const stM = s[`${b} Makan`] || "-";
+        const stT = s[`${b} TPQ`] || "-";
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2">
+            <div class="font-bold text-sm text-blue-950 flex items-center justify-between">
+              <span>${b}</span>
+              <span class="text-[10px] font-medium text-slate-400">Rp 575rb</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-600">Diniyah (125rb)</span>
+              <span class="px-2 py-0.5 rounded-md border font-semibold ${badgeStatus(stD)}">${stD}</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-600">Makan (425rb)</span>
+              <span class="px-2 py-0.5 rounded-md border font-semibold ${badgeStatus(stM)}">${stM}</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-600">TPQ (25rb)</span>
+              <span class="px-2 py-0.5 rounded-md border font-semibold ${badgeStatus(stT)}">${stT}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      renderChart(calc);
+    }
+
+    function renderChart(calc) {
+      const ctx = document.getElementById("chartTunggakan").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Pendaftaran", "Diniyah", "Makan", "TPQ / Al-Qur'an"],
+          datasets: [{
+            label: "Tunggakan (Rp)",
+            data: [calc.sisaDaftar, calc.tunggakanDiniyah, calc.tunggakanMakan, calc.tunggakanTPQ],
+            backgroundColor: ["#1d4ed8", "#0284c7", "#2563eb", "#4f46e5"],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              ticks: {
+                callback: v => "Rp " + Number(v).toLocaleString("id-ID")
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function bukaModalPengaturan() {
+      document.getElementById("inputCsvUrl").value = getCsvUrl();
+      const m = document.getElementById("modalPengaturan");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function tutupModalPengaturan() {
+      const m = document.getElementById("modalPengaturan");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function simpanCsvUrl() {
+      const val = document.getElementById("inputCsvUrl").value.trim();
+      if (val) localStorage.setItem(STORAGE_KEY, val);
+      tutupModalPengaturan();
+      muatData(true);
+    }
+
+    function resetCsvUrl() {
+      localStorage.removeItem(STORAGE_KEY);
+      tutupModalPengaturan();
+      muatData(false);
+    }
+
+    lucide.createIcons();
+    muatData(false);
+  </script>
+</body>
+</html>
